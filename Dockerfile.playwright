@@ -1,0 +1,32 @@
+# Dockerfile for Playwright headless browser Lambda
+# Used as the fallback strategy when BeautifulSoup cannot extract required fields.
+
+FROM public.ecr.aws/lambda/python:3.12
+
+# Install system dependencies required by Playwright/Chromium
+RUN dnf install -y \
+    alsa-lib \
+    atk \
+    cups-libs \
+    gtk3 \
+    libdrm \
+    libXcomposite \
+    libXdamage \
+    libXrandr \
+    mesa-libgbm \
+    nss \
+    pango \
+    xdg-utils \
+    && dnf clean all
+
+# Install Python dependencies
+COPY backend/requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt
+RUN pip install --no-cache-dir playwright==1.44.0
+RUN python -m playwright install chromium
+
+# Copy application code
+COPY backend/ ${LAMBDA_TASK_ROOT}/backend/
+
+# Set the handler
+CMD ["backend.scrapers.handlers.playwright_handler.lambda_handler"]
